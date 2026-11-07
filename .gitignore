@@ -1,0 +1,11 @@
+dist-newstyle/
+*.hi
+*.o
+*.dyn_hi
+*.dyn_o
+*.exe
+.ghc.environment.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
