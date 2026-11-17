@@ -88,12 +88,15 @@ placeCueBall bs [_] (mx, my) = let
     in [Ball (Physics.Vector dx dy) (Physics.Vector 0 0) 0]
 placeCueBall bi (b:bs) pos = b : placeCueBall bi bs pos
 
-pocketedScore :: Balls -> Balls -> Int -> Int
-pocketedScore [b] [b'] s = s
-pocketedScore ((Ball (Physics.Vector x y) _ _):bs) ((Ball (Physics.Vector x' y') _ _):bs') s
-    | (x <= (-5000)) && (x' <= (-5000)) = pocketedScore bs bs' s
-    | x' <= (-5000) = pocketedScore bs bs' (s+2)
-    | otherwise = pocketedScore bs bs' s
+pocketed :: Balls -> Balls -> Int -> [Int]
+pocketed [b] [b'] s = []
+pocketed ((Ball (Physics.Vector x y) _ _):bs) ((Ball (Physics.Vector x' y') _ _):bs') s
+    | (x <= (-5000)) && (x' <= (-5000)) = pocketed bs bs' (s+1)
+    | x' <= (-5000) = s: (pocketed bs bs' (s+1))
+    | otherwise = pocketed bs bs' (s+1)
+
+playerBallsDown :: [Int] -> BallGroup -> [Int]
+playerBallsDown xs group = [x | x <- xs, (group == Solids && x < 8) || (group == Stripes && x > 8)]
 
 updateScore :: [Int] -> Int -> Int -> [Int]
 updateScore scores player amount =
@@ -113,14 +116,35 @@ takeTurn state (Shoot velocity)
             shotBalls = shootCueBall (balls state) velocity
             finalBalls = simulateUntilStopped shotBalls
             wasScratch = scratch finalBalls
-            ballsDown = pocketedScore (balls state) finalBalls 0
-            currentPlay = if ballsDown > 0
+            ballsDown = pocketed (balls state) finalBalls 0
+            playGroups = case playerGroups state of
+                Nothing ->
+                    if length ballsDown >= 1
+                        then
+                            if currentPlayer state == 0
+                                then if ballsDown !! 0 < 8
+                                    then Just [Solids, Stripes]
+                                    else Just [Stripes, Solids]
+                                else if ballsDown !! 0 < 8
+                                    then Just [Stripes, Solids]
+                                    else Just [Solids, Stripes]
+                        else Nothing
+                Just xs -> Just xs
+
+            yourBallsDown = case playGroups of
+                Nothing -> []
+                Just groups -> playerBallsDown ballsDown (groups !! (currentPlayer state))
+
+            currentPlay = case playGroups of
+                Nothing -> 1 - currentPlayer state
+                Just groups -> if (length yourBallsDown) > 0
                     then currentPlayer state
                     else 1 - currentPlayer state
-            score = ((fromEnum wasScratch)*(-5)) + ballsDown - 1
+            score = ((fromEnum wasScratch)*(-5)) + ((length yourBallsDown)*5) + (((length ballsDown)-(length yourBallsDown))*(-1)) - 1
             newState = state
                 {balls = finalBalls,
                 ballInHand = wasScratch,
+                playerGroups = playGroups,
                 scores = updateScore (scores state) (currentPlayer state) score,
                 currentPlayer = currentPlay
                 }
@@ -172,14 +196,14 @@ gameDone state
             {gameOver = True,
             winner = Just (currentPlayer state),
             scores = updateScore
-            (updateScore (scores state) (currentPlayer state) 15)
-            opponentPlayer (-15)}
+            (updateScore (scores state) (currentPlayer state) 100)
+            opponentPlayer (-100)}
     | otherwise = state
             {gameOver = True,
             winner = Just opponentPlayer,
             scores = updateScore
-            (updateScore (scores state) (currentPlayer state) (-15))
-            opponentPlayer 15}
+            (updateScore (scores state) (currentPlayer state) (-1000))
+            opponentPlayer 100}
     where
         opponentPlayer = (1 - (currentPlayer state))
         currentGroupCleared =
@@ -190,17 +214,17 @@ gameDone state
                     Stripes -> stripesCleared (balls state)
         playerCleared = currentGroupCleared
 
-pocketed :: Ball -> Bool
-pocketed (Ball (Physics.Vector x y) _ _) = (x <= -5000) && (y <= -5000)
+isPocketed :: Ball -> Bool
+isPocketed (Ball (Physics.Vector x y) _ _) = (x <= -5000) && (y <= -5000)
 
 solidsCleared :: Balls -> Bool
-solidsCleared balls = all pocketed (take 7 balls)
+solidsCleared balls = all isPocketed (take 7 balls)
 
 stripesCleared :: Balls -> Bool
-stripesCleared balls = all pocketed (take 7 (drop 8 balls))
+stripesCleared balls = all isPocketed (take 7 (drop 8 balls))
 
 eightBallPocketed :: Balls -> Bool
-eightBallPocketed balls = pocketed (balls !! 7)
+eightBallPocketed balls = isPocketed (balls !! 7)
 
 runSim :: GameState -> GameState
 runSim = go 0 (mkStdGen 0)
