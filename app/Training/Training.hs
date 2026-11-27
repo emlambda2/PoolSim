@@ -1,14 +1,14 @@
-Module Training where
+module Training.Training where
 
 import Game
-import Events
-import Data
+import Training.Events
+import Training.Data
 
 data Transition = {
-    state :: GameState
-    action :: Action
-    reward :: Double
-    next_state :: GameState
+    state :: GameState,
+    action :: Action,
+    reward :: Double,
+    next_state :: GameState,
     -- maybe need some more?
 }
 

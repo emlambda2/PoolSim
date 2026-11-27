@@ -1,7 +1,7 @@
 -- This file contains all the hyper-parameters
 -- and configurable values for the experiment
 
-Module Config where
+module Training.Config where
 
 gamma :: Double
 gamma = 1.0

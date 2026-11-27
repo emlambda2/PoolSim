@@ -3,14 +3,14 @@
 -- process while not themselves being the main
 -- training functions
 
-Module Events where
+module Training.Events where
 
 import Game
-import Data
+import Training.Data
 
 -- functions ---
 --TODO
-matchingBallsPocketed :: GameState -> GateState -> Int
+matchingBallsPocketed :: GameState -> GameState -> Int
 matchingBallsPocketed = undefined
 
 nonMatchingBallsPocketed :: GameState -> GameState -> Int
