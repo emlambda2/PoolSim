@@ -175,11 +175,12 @@ is placeable by the agent).
 
 #### Reward
 
-- +5 for pocketing matching ball
-- -1 for pocketing non-matching ball
-- -1000 for pocketing 8-ball when any other matching balls aren't pocketed
-- +100 for pocketing 8-ball when all other matching balls are pocketed
-- -1 for step
+- (+50) for pocketing matching ball
+- (-10) for pocketing non-matching ball
+- (-1000) for pocketing 8-ball when any other matching balls aren't pocketed
+- (+1000) for pocketing 8-ball when all other matching balls are pocketed
+- (-100) for scratching
+- (-5) for step
 
 #### Episode Termination
 
