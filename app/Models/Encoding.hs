@@ -1,13 +1,11 @@
 -- Helper file that converts states and actions to/from tensors for hasktorch
 -- models to use
-
-{-# OPTIONS_GHC -Wall #-}
-
 module Models.Encoding where
 
 import Game
 import Torch
 import Physics
+import Environment.Interface
 
 encodeState :: GameState -> Tensor
 encodeState state = 
@@ -19,10 +17,12 @@ encodeState state =
         playerTeam,
         playerTurn]
     where
+        positions =
+            ballPositions $ balls state
         ballsX = 
-            map fst $ ballPositions $ balls state
+            map fst positions
         ballsY = 
-            map snd $ ballPositions $ balls state
+            map snd positions
         ballsOnTable = 
             map 
                 (\x -> if x then 1.0 else 0.0) 
@@ -44,10 +44,20 @@ encodeState state =
 
 
 decodeAction :: GameState -> Tensor -> Action
-decodeAction = undefined
+decodeAction state xs
+    | [x,y] <- asValue xs = 
+        if ballInHand state
+        then
+            PlaceCueBall (x,y)
+        else
+            Shoot (x,y)
+    | otherwise = 
+        error "decodeAction: expected 2 values in input tensor"
+        
 
 encodeAction :: Action -> Tensor
-encodeAction = undefined
+encodeAction (Shoot (x,y)) = asTensor [x,y]
+encodeAction (PlaceCueBall (x,y)) = asTensor [x,y]
 
 
 --- Helper Functions ---
@@ -56,7 +66,7 @@ ballPositions :: Balls -> [(Float,Float)]
 ballPositions = map norm . rawBallPositions
     where
         norm (x,y) = 
-            (removeNegative x, removeNegative y)
+            ((removeNegative . (/tableWidth)) x, (removeNegative . (/tableHeight)) y)
         removeNegative v = 
             if v < 0 then 0.0 else v
 
