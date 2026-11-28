@@ -63,15 +63,14 @@ encodeAction (PlaceCueBall (x,y)) = asTensor [x,y]
 --- Helper Functions ---
 
 ballPositions :: Balls -> [(Float,Float)]
-ballPositions = map norm . rawBallPositions
+ballPositions = map norm
     where
-        norm (x,y) = 
-            ((removeNegative . (/tableWidth)) x, (removeNegative . (/tableHeight)) y)
-        removeNegative v = 
-            if v < 0 then 0.0 else v
+        norm ball@(Ball (Vector x y) _ _)
+            | isPocketed ball = (0.0,0.0)
+            | otherwise = (x/tableWidth, y/tableHeight)
 
 ballsPresent :: Balls -> [Bool]
-ballsPresent = map ((>= 0) . fst) . rawBallPositions
+ballsPresent = map (not . isPocketed)
 
 rawBallPositions :: Balls -> [(Float,Float)]
 rawBallPositions = 
