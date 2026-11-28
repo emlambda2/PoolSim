@@ -90,7 +90,9 @@ legalPlace ((Ball (Physics.Vector mx my) _ _):bs) (x, y)
 placeCueBall :: Balls -> Balls -> (Float, Float) -> Balls
 placeCueBall bs [] _ = []
 placeCueBall bs [_] (mx, my) = let
-    (dx, dy) = legalPlace bs (mx,my)
+    cx = max (-582.24) (min 582.24 mx)
+    cy = max (-282.24) (min 282.24 my)
+    (dx, dy) = legalPlace bs (cx,cy)
     in [Ball (Physics.Vector dx dy) (Physics.Vector 0 0) 0]
 placeCueBall bi (b:bs) pos = b : placeCueBall bi bs pos
 
