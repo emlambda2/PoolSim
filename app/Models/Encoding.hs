@@ -40,8 +40,6 @@ encodeState state =
                 Stripes -> [-1::Float]
         playerTurn = 
             [(fromIntegral $ currentPlayer state)::Float]
-        
-
 
 decodeAction :: GameState -> Tensor -> Action
 decodeAction state xs

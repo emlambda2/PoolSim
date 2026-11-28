@@ -2,10 +2,17 @@
 -- and configurable values for the experiment
 
 module Training.Config where
+import Training.Data (PlayerTurn)
 
 data AdvantageEstimator
     = NStep Int
     | GAE Double
+    deriving (Show, Eq)
+
+data PlayerAssignmentStrategy
+    = FixedPlayer PlayerTurn
+    | Alternating
+    | RandomAssignment
     deriving (Show, Eq)
 
 data TrainingConfig = TrainingConfig {
@@ -28,7 +35,9 @@ data TrainingConfig = TrainingConfig {
     opponent_max_ppo_updates :: Int,
     opponent_min_ppo_updates :: Int,
     opponent_winrate_threshold :: Double,
-    winrate_window :: Int
+    winrate_window :: Int,
+    -- Assignment Strategy
+    player_assignment_strategy :: PlayerAssignmentStrategy
 } deriving (Eq, Show)
 
 defaultConfig :: TrainingConfig
@@ -51,5 +60,7 @@ defaultConfig = TrainingConfig {
     opponent_max_ppo_updates = 100,
     opponent_min_ppo_updates = 10,
     opponent_winrate_threshold = 0.75,
-    winrate_window = 100
+    winrate_window = 100,
+    
+    player_assignment_strategy = Alternating
 }

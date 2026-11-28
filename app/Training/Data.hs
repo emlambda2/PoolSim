@@ -9,6 +9,10 @@ data PolicySource
     | Adversary
     deriving (Eq,Show)
 
+newtype PlayerAssignment =
+    PlayerAssignment {online_player :: PlayerTurn}
+    deriving (Eq, Show)
+
 data Transition = Transition
     { 
     state :: GameState, 
@@ -18,6 +22,7 @@ data Transition = Transition
     terminal :: Bool,
     acting_player :: PlayerTurn,
     policy_source :: PolicySource,
+    player_assignment :: PlayerAssignment,
     oldLogProb :: Float,
     valueEstimate :: Float,
     nextValueEstimate :: Float
@@ -32,3 +37,13 @@ data TrainingSample = TrainingSample {
     advantage :: Float,
     valueTarget :: Float
 }
+
+--- Helper methods ---
+
+adversaryPlayer :: PlayerAssignment -> PlayerTurn
+adversaryPlayer assignment = 1 - online_player assignment
+
+getPolicySource :: PlayerAssignment -> GameState -> PolicySource
+getPolicySource assignment st
+    | currentPlayer st == online_player assignment = Online
+    | otherwise = Adversary
