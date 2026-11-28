@@ -162,7 +162,7 @@ shootCueBall balls (mx, my) =
         (Ball (Physics.Vector cx cy) _ _ : rest) ->
             let
                 direction = Physics.Vector (cx - mx) (cy - my)
-                speed = Physics.magnitude direction * 5
+                speed = min 500 (Physics.magnitude direction * 5)
                 velocity = Physics.scale speed (Physics.normalize direction)
                 newCueBall =
                     Ball
