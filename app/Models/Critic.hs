@@ -1,3 +1,5 @@
+module Models.Critic where
+
 -- Training Strategy:
 
 -- Run online vs adversarial model

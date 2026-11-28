@@ -36,5 +36,5 @@ opponent_max_ppo_updates = 100
 opponent_min_ppo_updates :: Int
 opponent_min_ppo_updates = 10
 
-oppenent_winrate_threshold :: Double
+opponent_winrate_threshold :: Double
 opponent_winrate_threshold = 0.75

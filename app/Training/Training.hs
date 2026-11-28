@@ -4,11 +4,11 @@ import Game
 import Training.Events
 import Training.Data
 
-data Transition = {
+data Transition = Transition {
     state :: GameState,
     action :: Action,
     reward :: Double,
-    next_state :: GameState,
+    next_state :: GameState
     -- maybe need some more?
 }
 
