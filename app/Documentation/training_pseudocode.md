@@ -50,7 +50,7 @@ For each iteration:
             target_wins += 1
 
 
-    # advantage/value calulation
+    # advantage/value calculation
 
     For trajectory in D:
 
@@ -61,7 +61,7 @@ For each iteration:
 
             t = t.append(A_t, V_target_t) (update the transition)
 
-    # poo optimization
+    # ppo optimization
 
     For epoch in K:
 
@@ -72,7 +72,7 @@ For each iteration:
             Calculate clipped surrogate objective J
             Calculate entropy H using new_policy
 
-            L_policy = J - β*H
+            L_policy = J - beta*H
 
             Calculate predicted values using new critic (V)
 
