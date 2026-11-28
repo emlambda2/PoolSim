@@ -6,7 +6,7 @@ import Training.Data (PlayerTurn)
 
 data AdvantageEstimator
     = NStep Int
-    | GAE Double
+    | GAE Float
     deriving (Show, Eq)
 
 data PlayerAssignmentStrategy
@@ -17,12 +17,12 @@ data PlayerAssignmentStrategy
 
 data TrainingConfig = TrainingConfig {
     -- PPO hyperparameters
-    gamma :: Double,
-    lambda :: Double,
-    epsilon :: Double,
-    actor_lr :: Double,
-    critic_lr :: Double,
-    entropy :: Double,
+    gamma :: Float,
+    lambda :: Float,
+    epsilon :: Float,
+    actor_lr :: Float,
+    critic_lr :: Float,
+    entropy :: Float,
     -- Advantage Estimator
     advantage_estimator :: AdvantageEstimator,
     -- Experience collection
@@ -34,7 +34,7 @@ data TrainingConfig = TrainingConfig {
     -- Adversarial model upgrades
     opponent_max_ppo_updates :: Int,
     opponent_min_ppo_updates :: Int,
-    opponent_winrate_threshold :: Double,
+    opponent_winrate_threshold :: Float,
     winrate_window :: Int,
     -- Assignment Strategy
     player_assignment_strategy :: PlayerAssignmentStrategy
