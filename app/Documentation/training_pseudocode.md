@@ -7,6 +7,7 @@ Initialize adversarial actor
 
 games_since_update = 0
 target_wins = 0
+max_turns = 10
 
 For each iteration:
 
@@ -23,8 +24,9 @@ For each iteration:
         randomize starting player
 
         trajectory = []
+        turns = 0
 
-        While not isTerminal:
+        While (turns < max_turns) && not isTerminal:
 
             If target turn:
                 a ~ old_policy(a | s)
@@ -39,6 +41,7 @@ For each iteration:
                 r = -getReward game s'
 
                 trajectory.append([s, a, r, s', log old_policy(a | s), TARGET, terminal])
+            turns += 1
 
         Record terminal reward and game outcome
 
