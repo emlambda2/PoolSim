@@ -17,4 +17,4 @@ getReward old new =
     - 10 * nonMatchingBallsPocketed old new
     - 100 * fromEnum (scratch old new)
     + 1000 * gameResult new (currentPlayer old)
-    - 5
+    - 5 * (1 - fromEnum (ballInHand old))
