@@ -3,6 +3,7 @@ module Game
     BallGroup(..),
     Action(..),
     initialState,
+    isPocketed,
     runSim
     ) where
 
@@ -28,7 +29,10 @@ data GameState = GameState
 data BallGroup = Solids | Stripes
     deriving (Eq, Show)
 
-data Action = Shoot (Float, Float) | PlaceCueBall (Float, Float)
+data Action = 
+    Shoot (Float, Float) | 
+    PlaceCueBall (Float, Float) 
+    deriving (Show, Eq)
 
 d :: Float
 d = 35.9263157895
