@@ -4,7 +4,9 @@ module Game
     Action(..),
     initialState,
     isPocketed,
-    runSim
+    runSim,
+    gameDone,
+    takeTurn
     ) where
 
 import Data.IORef
@@ -231,23 +233,16 @@ eightBallPocketed :: Balls -> Bool
 eightBallPocketed balls = isPocketed (balls !! 7)
 
 runSim :: GameState -> GameState
-runSim = go 0 (mkStdGen 0)
-    where
-        maxSteps = 1
-        go n gen state
-            | gameOver state = state
-            | n >= maxSteps = state
-            | otherwise =
-                case ballInHand state of
-                    True ->
-                        let
-                            (px, gen') = randomR (-450, 450) gen
-                            (py, gen'') = randomR (-200, 200) gen'
-                            newState = takeTurn state (PlaceCueBall (px, py))
-                        in go (n + 1) gen'' newState
-                    False ->
-                        let
-                            (vx, gen') = randomR (-100, 100) gen
-                            (vy, gen'') = randomR (-100, 100) gen'
-                            newState = takeTurn state (Shoot (vx, vy))
-                        in go (n + 1) gen'' newState
+runSim state =
+    let gen = mkStdGen 0
+    in if ballInHand state
+        then
+            let
+                (px, gen') = randomR (-450, 450) gen
+                (py, _) = randomR (-200, 200) gen'
+            in takeTurn state (PlaceCueBall (px, py))
+        else
+            let
+                (vx, gen') = randomR (-100, 100) gen
+                (vy, _) = randomR (-100, 100) gen'
+            in takeTurn state (Shoot (vx, vy))

@@ -7,13 +7,14 @@ import Game
 initialState :: GameState
 initialState = Game.initialState
 step :: GameState -> Action -> GameState
-step = undefined
+step = takeTurn
 isTerminal :: GameState -> Bool
-isTerminal = undefined
+isTerminal state = gameOver (Game.gameDone state)
 validAction :: GameState -> Action -> Bool --just making sure we place cue ball
                                             -- when applicable and shoot cue ball
                                             -- when applicable
-validAction = undefined
+validAction state (PlaceCueBall _) = ballInHand state
+validAction state (Shoot _) = not (ballInHand state)
 tableWidth :: Float
 tableWidth = 600
 tableHeight :: Float
