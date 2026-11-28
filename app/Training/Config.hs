@@ -3,38 +3,53 @@
 
 module Training.Config where
 
-gamma :: Double
-gamma = 1.0
+data AdvantageEstimator
+    = NStep Int
+    | GAE Double
+    deriving (Show, Eq)
 
-lambda :: Double
-lambda = 0.95
+data TrainingConfig = TrainingConfig {
+    -- PPO hyperparameters
+    gamma :: Double,
+    lambda :: Double,
+    epsilon :: Double,
+    actor_lr :: Double,
+    critic_lr :: Double,
+    entropy :: Double,
+    -- Advantage Estimator
+    advantage_estimator :: AdvantageEstimator,
+    -- Experience collection
+    rollout_buffer_size :: Int,
+    -- Optimization
+    minibatch_size :: Int,
+    ppo_epochs :: Int,
+    total_ppo_updates :: Int,
+    -- Adversarial model upgrades
+    opponent_max_ppo_updates :: Int,
+    opponent_min_ppo_updates :: Int,
+    opponent_winrate_threshold :: Double,
+    winrate_window :: Int
+} deriving (Eq, Show)
 
-epsilon :: Double
-epsilon = 0.2
+defaultConfig :: TrainingConfig
+defaultConfig = TrainingConfig {
+    gamma = 1.0,
+    lambda = 0.95,
+    epsilon = 0.2,
+    actor_lr = 0.001,
+    critic_lr = 0.001,
+    entropy = 0.01,
 
-actor_lr :: Double
-actor_lr = 0.001
+    advantage_estimator = GAE 0.95,
 
-critic_lr :: Double
-critic_lr = 0.001
+    rollout_buffer_size = 1000,
 
-entropy :: Double
-entropy = 0.01
+    minibatch_size = 100,
+    ppo_epochs = 4,
+    total_ppo_updates = 10000,
 
-rollout_length :: Int
-rollout_length = 10
-
-minibatch_size :: Int
-minibatch_size = 100
-
-epochs :: Int
-epochs = 10000
-
-opponent_max_ppo_updates :: Int
-opponent_max_ppo_updates = 100
-
-opponent_min_ppo_updates :: Int
-opponent_min_ppo_updates = 10
-
-opponent_winrate_threshold :: Double
-opponent_winrate_threshold = 0.75
+    opponent_max_ppo_updates = 100,
+    opponent_min_ppo_updates = 10,
+    opponent_winrate_threshold = 0.75,
+    winrate_window = 100
+}
