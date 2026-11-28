@@ -5,7 +5,7 @@ module Environment.Interface where
 import Game
 
 initialState :: GameState
-initialState = undefined
+initialState = Game.initialState
 step :: GameState -> Action -> GameState
 step = undefined
 isTerminal :: GameState -> Bool
@@ -15,6 +15,6 @@ validAction :: GameState -> Action -> Bool --just making sure we place cue ball
                                             -- when applicable
 validAction = undefined
 tableWidth :: Float
-tableWidth = undefined
+tableWidth = 600
 tableHeight :: Float
-tableHeight = undefined
+tableHeight = 300
