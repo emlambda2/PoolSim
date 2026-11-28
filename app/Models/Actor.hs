@@ -94,22 +94,43 @@ predictDistribution actor state =
 --- Action sampling ---
 
 sampleGaussian :: GaussianParams -> IO Tensor
-sampleGaussian = undefined
+sampleGaussian (GaussianParams mu logStd) = do
+    noise <- randnIO' (shape mu)
+    let std = exp logStd
+    return (mu + std * noise)
 
 toEnvironmentAction :: GameState -> Tensor -> Action
-toEnvironmentAction = undefined
+toEnvironmentAction state action = let [x,y] = asValue action :: [Float]
+    in if ballInHand state
+        then PlaceCueBall (x, y) 
+        else Shoot (x, y)
 
 sampleAction :: Actor -> GameState -> IO SampledAction
-sampleAction = undefined
+sampleAction actor state = do
+    let distribution = predictDistribution actor state
+
+    sampled <- sampleGaussian distribution
+
+    let [x,y] = asValue sampled :: [Float]
+        action = toEnvironmentAction state sampled
+        logProb = gaussianLogProb distribution sampled
+
+    logProbVal <- pure (asValue logProb :: Float)
+
+    return SampledAction
+        {rawAction = (x, y), executedAction = action, sampledLogProb = logProbVal}
 
 
 --- Distribution calculations ---
 
 gaussianLogProb :: GaussianParams -> Tensor -> Tensor
-gaussianLogProb = undefined
+gaussianLogProb (GaussianParams mu logStd) x = undefined -- todo
 
 gaussianEntropy :: GaussianParams -> Tensor
-gaussianEntropy = undefined
+gaussianEntropy (GaussianParams _ logStd) =
+     let c = 0.5 * log (2 * pi * exp 1)
+     h = logStd + F.asTensor (realToFrac c :: Float)
+     in F.sumDim (F.Dim 1) F.Float h -- i think the shapes here work out but i havent tested yet
 
 
 --- Loss calculation ---
