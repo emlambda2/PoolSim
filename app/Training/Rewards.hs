@@ -4,8 +4,8 @@ import Game
 import Training.Events
 import Environment.Interface
 
-getReward :: GameState -> GameState -> Int
-getReward old new =
+getReward :: GameState -> GameState -> Float
+getReward old new = (/1000) $ fromIntegral $
     50 * matchingBallsPocketed old new
     - 10 * nonMatchingBallsPocketed old new
     - 100 * fromEnum (scratch old new)
