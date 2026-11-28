@@ -40,7 +40,7 @@ For each iteration:
                 s' = step game a
                 r = -getReward game s'
 
-                trajectory.append([s, a, r, s', log old_policy(a | s), TARGET, terminal])
+                trajectory.append([s, a, r, s', log adv_policy(a | s), ADVERSARY, terminal])
             turns += 1
 
         Record terminal reward and game outcome
