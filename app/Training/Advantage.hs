@@ -5,7 +5,7 @@ import Training.Data
 import Training.Config
 
 
-gAE :: TrainingConfig -> Trajectory -> ([Double], [Double])
+gAE :: TrainingConfig -> Trajectory -> ([Float], [Float])
 gAE config t =
     let
         nextStep (Transition _ _ _ r terminal _ _ _ _ v v') (a', advs, returns) =  -- assume that V_tar(s) and V_tar(s') have already been computed

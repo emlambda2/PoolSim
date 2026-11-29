@@ -9,6 +9,10 @@ import Torch
 import GHC.Generics
 import Models.Encoding
 
+-- The critic estimates expected return from the
+-- perspective of the current player, regardless of
+-- whether that player is Online or Adversary.
+
 data Critic = Critic {
     criticLayer1 :: Linear,
     criticLayer2 :: Linear
