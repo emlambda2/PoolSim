@@ -19,3 +19,7 @@ tableWidth :: Float
 tableWidth = 600
 tableHeight :: Float
 tableHeight = 300
+ballRadius :: Float
+ballRadius = 20
+maxBallVel :: Float
+maxBallVel = 600
