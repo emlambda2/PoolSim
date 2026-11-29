@@ -76,6 +76,7 @@ executable poolSim
         Training.Rewards,
         Training.Rollout,
         Training.Training,
+        Training.Advantage,
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
