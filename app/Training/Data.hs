@@ -17,6 +17,7 @@ data Transition = Transition
     { 
     state :: GameState, 
     action :: Action,
+    raw_action :: (Float, Float),
     next_state :: GameState,
     reward :: Float,
     terminal :: Bool,
