@@ -1,21 +1,29 @@
 module Training.Advantage where
 
-import Game
 import Training.Data
 import Training.Config
 
 
 gAE :: TrainingConfig -> Trajectory -> ([Float], [Float])
-gAE config t =
+gAE config trajectory =
     let
-        nextStep (Transition _ _ _ r terminal _ _ _ _ v v') (a', advs, returns) =  -- assume that V_tar(s) and V_tar(s') have already been computed
+        nextStep tr (a', advs, returns) =
             let
-                m = if terminal then 0 else 1
-                delta = r + gamma config * v' * m - v
-                adv = delta + gamma config * lambda config * a' * m
-            in
-                (adv, adv:advs, (adv+v):returns)
+                r = reward tr
+                v = valueEstimate tr
+                v' = nextValueEstimate tr
 
-        (_, advantages, returns) = foldr nextStep (0, [], []) t
+                m = if terminal tr then 0 else 1
+
+                delta = r + gamma config * v' * m - v
+
+                adv = delta + gamma config * lambda config * a' * m
+
+            in
+                (adv, adv : advs, (adv + v) : returns)
+
+        (_, advantages, returns) =
+            foldr nextStep (0, [], []) trajectory
+
     in
         (advantages, returns)
