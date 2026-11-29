@@ -27,6 +27,7 @@ data TrainingConfig = TrainingConfig {
     advantage_estimator :: AdvantageEstimator,
     -- Experience collection
     rollout_buffer_size :: Int,
+    fast_physics_updates :: Int,
     -- Optimization
     minibatch_size :: Int,
     ppo_epochs :: Int,
@@ -52,6 +53,7 @@ defaultConfig = TrainingConfig {
     advantage_estimator = GAE 0.95,
 
     rollout_buffer_size = 1000,
+    fast_physics_updates = 7000,
 
     minibatch_size = 100,
     ppo_epochs = 4,
