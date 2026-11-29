@@ -32,13 +32,14 @@ data TrainingConfig = TrainingConfig {
     minibatch_size :: Int,
     ppo_epochs :: Int,
     total_ppo_updates :: Int,
+    seed :: Int,
     -- Adversarial model upgrades
     opponent_max_ppo_updates :: Int,
     opponent_min_ppo_updates :: Int,
     opponent_winrate_threshold :: Float,
     winrate_window :: Int,
     -- Assignment Strategy
-    player_assignment_strategy :: PlayerAssignmentStrategy
+    player_assignment_strategy :: PlayerAssignmentStrategy 
 } deriving (Eq, Show)
 
 defaultConfig :: TrainingConfig
@@ -58,6 +59,7 @@ defaultConfig = TrainingConfig {
     minibatch_size = 100,
     ppo_epochs = 4,
     total_ppo_updates = 10000,
+    seed = 0,
 
     opponent_max_ppo_updates = 100,
     opponent_min_ppo_updates = 10,
