@@ -83,7 +83,8 @@ executable poolSim
         Training.Rollout.PerspectiveValues,
         Training.Rollout.PolicySelection,
         Training.Rollout.RolloutCollection,
-        Training.Adversary
+        Training.Adversary,
+        Training.Logging
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
