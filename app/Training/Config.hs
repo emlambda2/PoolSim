@@ -22,7 +22,7 @@ data TrainingConfig = TrainingConfig {
     epsilon :: Float,
     actor_lr :: Float,
     critic_lr :: Float,
-    entropy :: Float,
+    entrpy :: Float,
     -- Advantage Estimator
     advantage_estimator :: AdvantageEstimator,
     -- Experience collection
@@ -47,7 +47,7 @@ defaultConfig = TrainingConfig {
     epsilon = 0.2,
     actor_lr = 0.001,
     critic_lr = 0.001,
-    entropy = 0.01,
+    entrpy = 0.01,
 
     advantage_estimator = GAE 0.95,
 
