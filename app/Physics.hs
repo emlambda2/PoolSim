@@ -113,7 +113,7 @@ inBoundsY (Physics.Vector _ y)
     | otherwise = (True, y)
 
 ballsTouch :: Ball -> Ball -> Bool
-ballsTouch (Ball pA _ _) (Ball pB _ _) = magnitude (Physics.subtract pA pB) < 35.526
+ballsTouch (Ball (Vector x1 y1) _ _) (Ball (Vector x2 y2) _ _) = (x1-x2)^2 + (y1-y2)^2 < 35.526^2
 
 {-Rolling equations of motion in 2D-}
 
@@ -165,7 +165,21 @@ railCollision (Ball (Physics.Vector x y) (Physics.Vector vx vy) 0)
 ballCollision :: Ball -> Ball -> (Ball, Ball)
 ballCollision (Ball pA vA 0) (Ball pB vB 0)
     | ballsTouch (Ball pA vA 0) (Ball pB vB 0) = 
-        let normal = normalize (Physics.subtract pA pB)
+        let diameter = 35.526
+
+            difference = Physics.subtract pA pB
+            distance = Physics.magnitude difference
+
+            normal
+                | distance > 0.000001 = Physics.scale (1 / distance) difference
+                | otherwise = Physics.Vector 1 0
+
+            overlap = max 0 (diameter - distance)
+            correction = Physics.scale (overlap / 2 + 0.001) normal
+
+            newPA = Physics.add pA correction
+            newPB = Physics.subtract pB correction
+
             vA' = Physics.subtract vA vB
 
             vB' = project vA' normal
@@ -174,7 +188,7 @@ ballCollision (Ball pA vA 0) (Ball pB vB 0)
             newVA = add vA'' vB
             newVB = add vB' vB
 
-        in (Ball pA newVA 0, Ball pB newVB 0)
+        in (Ball newPA newVA 0, Ball newPB newVB 0)
     | otherwise = (Ball pA vA 0, Ball pB vB 0)
 
 checkBall :: Balls -> Ball -> Balls
@@ -211,8 +225,4 @@ stepBalls balls dt =
 simulate :: Balls -> Time -> [Balls]
 simulate initialBalls dt =
     iterate (`stepBalls` dt) initialBalls
-
-
-
-
 
