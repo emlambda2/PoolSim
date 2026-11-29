@@ -15,7 +15,8 @@ import System.Random (mkStdGen, randomR, StdGen)
 
 
 physicsTimeStep :: Float
-physicsTimeStep = 0.00005
+physicsTimeStep = 0.05
+minTimeStep = 0.00005
 
 data GameState = GameState
     {balls :: Balls,
@@ -188,6 +189,15 @@ tableStable balls =
             | x <= -5000 && y <= -5000 = True
             | otherwise = Physics.magnitude v < 0.0001
 
+chooseTimeStep :: Balls -> Time
+chooseTimeStep balls =
+    let maxSpeed = maximum (0 : [magnitude v | Ball _ v _ <- balls])
+        maxDistance = radius * 0.1
+    in if maxSpeed < 0.0001
+       then physicsTimeStep
+       else max minTimeStep
+            (min physicsTimeStep (maxDistance / maxSpeed))
+
 simulateUntilStopped :: Balls -> Balls
 simulateUntilStopped = go 0
     where
@@ -195,7 +205,9 @@ simulateUntilStopped = go 0
         go n balls
             | tableStable balls = balls
             | n >= maxSteps = balls
-            | otherwise = go (n + 1) (Physics.stepBalls balls physicsTimeStep)
+            | otherwise =
+                let dt = chooseTimeStep balls
+                in go (n + 1) (Physics.stepBalls balls dt)
 
 gameDone :: GameState -> GameState
 gameDone state
