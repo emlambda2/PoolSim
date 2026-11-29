@@ -10,6 +10,8 @@ import GHC.Generics (Generic)
 import Models.Encoding
 import Training.Config
 import Training.Data (Transition(state))
+import qualified Environment.Interface as Env
+import Torch.Distributions.Distribution (Distribution(entropy))
 
 --- Model data types ---
 
@@ -96,14 +98,24 @@ predictDistribution actor state =
 sampleGaussian :: GaussianParams -> IO Tensor
 sampleGaussian (GaussianParams mu logStd) = do
     noise <- randnIO' (shape mu)
-    let std = exp logStd
+    let std = Torch.exp logStd
     return (mu + std * noise)
 
 toEnvironmentAction :: GameState -> Tensor -> Action
-toEnvironmentAction state action = let [x,y] = asValue action :: [Float]
+toEnvironmentAction state action = 
+    let [x,y] = asValue action :: [Float]
+        scaledX = Prelude.tanh x * (Env.tableWidth - Env.ballRadius)
+        scaledY = Prelude.tanh y * (Env.tableHeight - Env.ballRadius)
+        magnitude = Prelude.sqrt (x*x + y*y)
+        shootScale
+            | magnitude == 0 = 0
+            | otherwise = 
+                Env.maxBallVel * Prelude.tanh magnitude / magnitude
+        shootX = shootScale * x
+        shootY = shootScale * y
     in if ballInHand state
-        then PlaceCueBall (x, y) 
-        else Shoot (x, y)
+        then PlaceCueBall (scaledX, scaledY) 
+        else Shoot (shootX, shootY)
 
 sampleAction :: Actor -> GameState -> IO SampledAction
 sampleAction actor state = do
@@ -124,13 +136,28 @@ sampleAction actor state = do
 --- Distribution calculations ---
 
 gaussianLogProb :: GaussianParams -> Tensor -> Tensor
-gaussianLogProb (GaussianParams mu logStd) x = undefined -- todo
+gaussianLogProb (GaussianParams mns logStds) x =
+    sumDim (Dim lastDim) RemoveDim (dtype x)
+        (scaled_dist x + lgStdDev + c)
+    where
+        lastDim = length (shape x) - 1
+        stdevs = Torch.exp logStds
+        c = mulScalar (-0.5::Float) (asTensor(Prelude.log (2*pi::Float)))
+        lgStdDev = mulScalar (-1::Float) logStds
+        norm_dist x = (x - mns) / stdevs
+        scaled_dist x = 
+            mulScalar 
+                (-0.5::Float) 
+                (norm_dist x * norm_dist x)
 
 gaussianEntropy :: GaussianParams -> Tensor
-gaussianEntropy (GaussianParams _ logStd) =
-     let c = 0.5 * log (2 * pi * exp 1)
-     h = logStd + F.asTensor (realToFrac c :: Float)
-     in F.sumDim (F.Dim 1) F.Float h -- i think the shapes here work out but i havent tested yet
+gaussianEntropy (GaussianParams _ logStds) =
+    sumDim (Dim lastDim) RemoveDim (dtype logStds)
+        (logStds + asTensor c)
+    where
+        lastDim = length (shape logStds) - 1
+        c = 0.5 * Prelude.log((2::Float) * (pi::Float) * Prelude.exp 1)
+
 
 
 --- Loss calculation ---
@@ -143,4 +170,58 @@ actorLoss :: TrainingConfig
           -> Tensor -- Old log probabilities
           -> Tensor -- Advantages
           -> Tensor -- Scalar loss
-actorLoss = undefined
+actorLoss
+    config
+    actor
+    actionType
+    states
+    actions
+    oldLogProbs
+    advantages
+    = connectUnusedHead actor actionType $ 
+    negate (Torch.mean surrogate_objective)
+        - Torch.mean entropy_bonus
+    where
+        distribution = 
+            actorForward actor actionType states
+        newLogProbs = 
+            gaussianLogProb distribution actions
+        prob_ratio = 
+            Torch.exp $ 
+            newLogProbs
+            - oldLogProbs
+        eps = 
+            realToFrac (epsilon config) :: Float
+        clipped_ratio =
+            Torch.clamp (1 - eps) (1 + eps) prob_ratio
+        clipped_objective =
+            clipped_ratio * advantages
+        unclipped_objective =
+            prob_ratio * advantages
+        surrogate_objective =
+            fst $ minDim (Dim 0) RemoveDim $
+                stack (Dim 0)
+                    [unclipped_objective, clipped_objective]
+        entropy_bonus =
+            mulScalar 
+            (Training.Config.entrpy config) 
+            (gaussianEntropy distribution)
+
+
+--- Helper function ---
+-- Adds unused output layer as a dependency to the loss
+-- so that hasktorch can generate the gradient for these
+-- weights in a way that results in the loss being 0 for
+-- the irrelevant action
+
+connectUnusedHead :: Actor -> ActionKind -> Tensor -> Tensor
+connectUnusedHead actor kind loss =
+    loss + mulScalar (0 :: Float) unusedSum
+    where
+        unusedHead = case kind of
+            Shooting  -> actorPlaceHead actor
+            Placement -> actorShootHead actor
+
+        unusedSum = Prelude.sum $
+            map (sumAll . toDependent) $
+            flattenParameters unusedHead
