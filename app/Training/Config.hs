@@ -38,6 +38,10 @@ data TrainingConfig = TrainingConfig {
     opponent_min_ppo_updates :: Int,
     opponent_winrate_threshold :: Float,
     winrate_window :: Int,
+    -- Model checkpointing
+    model_checkpoint_interval :: Int,
+    prob_historical_model :: Float,
+    checkpoint_directory :: FilePath,
     -- Assignment Strategy
     player_assignment_strategy :: PlayerAssignmentStrategy 
 } deriving (Eq, Show)
@@ -65,6 +69,10 @@ defaultConfig = TrainingConfig {
     opponent_min_ppo_updates = 10,
     opponent_winrate_threshold = 0.75,
     winrate_window = 100,
+
+    model_checkpoint_interval = 100,
+    prob_historical_model = 0.2,
+    checkpoint_directory = "checkpoints/run_default",
     
     player_assignment_strategy = Alternating
 }
