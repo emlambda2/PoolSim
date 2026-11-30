@@ -15,16 +15,18 @@ import qualified Environment.Interface as Env
 
 stepEnvironment ::
     PhysicsMode ->
+    Time ->
     GameState ->
     Action ->
     IO GameState
 
-stepEnvironment mode state action =
-    pure (takeTurnWith mode state action)
+stepEnvironment mode m state action =
+    pure (takeTurnWith mode m state action)
 
 
 collectTransition ::
     PhysicsMode ->
+    Time -> -- Physics timestep
     Actor -> -- Online actor
     Actor -> -- Adversarial actor
     Critic ->
@@ -32,13 +34,13 @@ collectTransition ::
     GameState ->
     IO Transition
 
-collectTransition mode online adversary critic assignment state = do
+collectTransition mode m online adversary critic assignment state = do
     let 
         source = getPolicySource assignment state
         actor = selectActor online adversary source
     
     sampled <- sampleAction actor state
-    nextState <- stepEnvironment mode state (executedAction sampled)
+    nextState <- stepEnvironment mode m state (executedAction sampled)
 
     let 
         r = rolloutReward assignment state nextState
@@ -66,6 +68,7 @@ collectTransition mode online adversary critic assignment state = do
 
 collectTrajectory ::
     PhysicsMode ->
+    Time ->
     Actor ->
     Actor ->
     Critic ->
@@ -73,7 +76,7 @@ collectTrajectory ::
     RolloutCursor ->
     IO (Trajectory, RolloutCursor)
 
-collectTrajectory mode online adversary critic maxTransitions cursor =
+collectTrajectory mode m online adversary critic maxTransitions cursor =
     go maxTransitions cursor []
     where
         go ::
@@ -92,6 +95,7 @@ collectTrajectory mode online adversary critic maxTransitions cursor =
             | otherwise = do
                 tr <- collectTransition
                     mode
+                    m
                     online
                     adversary
                     critic
