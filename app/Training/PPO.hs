@@ -28,18 +28,23 @@ ppoUpdate config actor critic actorOpt criticOpt rng buffer = do
         policyData = actorSamples samples
         valueData = samples
 
-        shooting = filter ((== Shooting) . getActionKind . state . transition) policyData
-        placement = filter ((== Placement) . getActionKind . state . transition) policyData
+    (a, c, ao, co, rng') <- foldM (updateEpoch policyData valueData) (actor, critic, actorOpt, criticOpt, rng) [1 .. ppo_epochs config]
 
-        actorBatches = [(Shooting, chunksOf (minibatch_size config) shooting), (Placement, chunksOf (minibatch_size config) placement)]
-        valueBatches = chunksOf (minibatch_size config) valueData
-
-    (a, c, ao, co) <- foldM (updateEpoch actorBatches valueBatches) (actor, critic, actorOpt, criticOpt) [1 .. ppo_epochs config]
-
-    pure (a, c, ao, co, rng)
+    pure (a, c, ao, co, rng')
 
     where
-        updateEpoch actorBatches valueBatches (a, c, ao, co) _ = do
+        updateEpoch policyData valueData (a, c, ao, co, gen) _ = do
+            let 
+                (shuffledPolicy, gen') =
+                    shuffleSamples gen policyData
+                (shuffledValues, gen'') =
+                    shuffleSamples gen' valueData
+                shooting = filter ((== Shooting) . getActionKind . state . transition) shuffledPolicy
+                placement = filter ((== Placement) . getActionKind . state . transition) shuffledPolicy
+
+                actorBatches = [(Shooting, chunksOf (minibatch_size config) shooting), (Placement, chunksOf (minibatch_size config) placement)]
+                valueBatches = chunksOf (minibatch_size config) shuffledValues
+
             (a', ao') <- foldM (\acc (kind, batches) ->
                         foldM (\acc' batch -> updateActorBatch config kind batch acc') acc batches)
                         (a, ao)
@@ -47,7 +52,7 @@ ppoUpdate config actor critic actorOpt criticOpt rng buffer = do
 
             (c', co') <-foldM (updateCriticBatch config) (c, co) valueBatches
 
-            pure (a', c', ao', co')
+            pure (a', c', ao', co', gen'')
 
 
 updateActorBatch :: TrainingConfig -> ActionKind -> [TrainingSample] -> (Actor, Optim.Adam) -> IO (Actor, Optim.Adam)
@@ -76,6 +81,20 @@ criticTarget s =
     case policy_source (transition s) of
         Online -> valueTarget s
         Adversary -> negate (valueTarget s)
+
+--recursively shuffle samples using rng
+shuffleSamples :: StdGen -> [a] -> ([a], StdGen)
+shuffleSamples rng [] = ([], rng)
+shuffleSamples rng xs =
+    let (idx, rng') = randomR (0, length xs - 1) rng
+    in case splitAt idx xs of
+        (before, selected : after) ->
+            let remaining = before ++ after
+                (shuffled, rng'') = shuffleSamples rng' remaining
+            in (selected : shuffled, rng'')
+
+        (_, []) ->
+            error "shuffleSamples: index out of bounds"
 
 
 chunksOf :: Int -> [a] -> [[a]]
