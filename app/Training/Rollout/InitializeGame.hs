@@ -29,5 +29,6 @@ startEpisode config episode = do
     return RolloutCursor{
         currentState = initialState,
         currentAssignment = assignment,
-        episodeNumber = episode
+        episodeNumber = episode,
+        currentOpponent = Nothing
     }
