@@ -203,8 +203,8 @@ chooseTimeStep :: PhysicsMode -> Balls -> Time
 chooseTimeStep PrecisePhysics _ = minTimeStep
 chooseTimeStep FastPhysics balls =
     let maxSpeed = maximum (0 : [magnitude v | Ball _ v _ <- balls])
-        maxDistance = radius * 0.1
-    in if maxSpeed < 0.0001
+        maxDistance = radius * 0.3
+    in if maxSpeed < 0.001
        then physicsTimeStep
        else max minTimeStep
             (min physicsTimeStep (maxDistance / maxSpeed))
