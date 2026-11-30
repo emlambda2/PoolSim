@@ -1,7 +1,7 @@
 module Training.PPO where
 
 import Control.Monad (foldM)
-import System.Random (StdGen)
+import System.Random (StdGen, randomR)
 import qualified Torch as T
 import qualified Torch.Optim as Optim
 
@@ -11,18 +11,6 @@ import Training.Advantage (gAE)
 import Models.Actor
 import Models.Critic
 import Models.Encoding (encodeState)
-
--- Training Strategy:
-
--- Run online vs adversarial model
--- update adversarial model to match actor
-    -- if more than max PPO updates OR
-        -- more than min PPO updates and above win threshold
-
--- Possible Improvement: Have online choose between
-    -- recent adversary and older adversaries
-    -- by some distribution in order to ensure
-    -- new strategies work against older ones too
 
 calculateTrainingSamples :: TrainingConfig -> RolloutBuffer -> [TrainingSample]
 calculateTrainingSamples config = concatMap makeSamples
@@ -77,10 +65,17 @@ updateActorBatch config kind samples (actor, optimizer) = do
 updateCriticBatch :: TrainingConfig -> (Critic, Optim.Adam) -> [TrainingSample] -> IO (Critic, Optim.Adam)
 updateCriticBatch config (critic, optimizer) samples = do
     let states = T.stack (T.Dim 0) (map (encodeState . state . transition) samples)
-        targets = T.stack (T.Dim 0) (map (T.asTensor . (:[]) . valueTarget) samples)
+        targets = T.stack (T.Dim 0) (map (T.asTensor . (:[]) . criticTarget) samples)
         loss = criticLoss critic states targets
 
     Optim.runStep critic optimizer loss (T.asTensor (critic_lr config))
+
+criticTarget :: TrainingSample -> Float
+
+criticTarget s =
+    case policy_source (transition s) of
+        Online -> valueTarget s
+        Adversary -> negate (valueTarget s)
 
 
 chunksOf :: Int -> [a] -> [[a]]
