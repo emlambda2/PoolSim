@@ -76,7 +76,6 @@ updateCriticBatch config (critic, optimizer) samples = do
     Optim.runStep critic optimizer loss (T.asTensor (critic_lr config))
 
 criticTarget :: TrainingSample -> Float
-
 criticTarget s =
     case policy_source (transition s) of
         Online -> valueTarget s
