@@ -16,10 +16,6 @@ import Physics
 import System.Random (mkStdGen, randomR, StdGen)
 
 
-physicsTimeStep :: Float
-physicsTimeStep = 0.05
-minTimeStep = 0.00005
-
 data PhysicsMode =
       FastPhysics
     | PrecisePhysics
@@ -123,17 +119,17 @@ updateScore scores player amount =
 takeTurn :: GameState -> Action -> GameState
 takeTurn = takeTurnWith FastPhysics
 
-takeTurnWith :: PhysicsMode -> GameState -> Action -> GameState
-takeTurnWith _ state (PlaceCueBall pos)
+takeTurnWith :: PhysicsMode -> Time -> GameState -> Action -> GameState
+takeTurnWith _ _ state (PlaceCueBall pos)
     | ballInHand state = state {balls = placeCueBall (balls state) (balls state) pos, ballInHand = False}
     | otherwise = state
-takeTurnWith mode state (Shoot velocity)
+takeTurnWith mode m state (Shoot velocity)
     | ballInHand state = state
     | gameOver state = state
     | otherwise =
         let
             shotBalls = shootCueBall (balls state) velocity
-            finalBalls = simulateUntilStopped mode shotBalls
+            finalBalls = simulateUntilStopped mode m shotBalls
             wasScratch = scratch finalBalls
             ballsDown = pocketed (balls state) finalBalls 0
             playGroups = case playerGroups state of
@@ -199,25 +195,25 @@ tableStable balls =
             | x <= -5000 && y <= -5000 = True
             | otherwise = Physics.magnitude v < 0.0001
 
-chooseTimeStep :: PhysicsMode -> Balls -> Time
-chooseTimeStep PrecisePhysics _ = minTimeStep
-chooseTimeStep FastPhysics balls =
+chooseTimeStep :: PhysicsMode -> Time -> Balls -> Time
+chooseTimeStep PrecisePhysics _ _ = 0.00005
+chooseTimeStep FastPhysics m balls =
     let maxSpeed = maximum (0 : [magnitude v | Ball _ v _ <- balls])
         maxDistance = radius * 0.3
     in if maxSpeed < 0.001
-       then physicsTimeStep
-       else max minTimeStep
-            (min physicsTimeStep (maxDistance / maxSpeed))
+       then m
+       else max 0.00005
+            (min m (maxDistance / maxSpeed))
 
-simulateUntilStopped :: PhysicsMode -> Balls -> Balls
-simulateUntilStopped mode = go 0
+simulateUntilStopped :: PhysicsMode -> Time -> Balls -> Balls
+simulateUntilStopped mode m = go 0
     where
         maxSteps = 500000
         go n balls
             | tableStable balls = balls
             | n >= maxSteps = balls
             | otherwise =
-                let dt = chooseTimeStep mode balls
+                let dt = chooseTimeStep mode m balls
                 in go (n + 1) (Physics.stepBalls balls dt)
 
 gameDone :: GameState -> GameState
