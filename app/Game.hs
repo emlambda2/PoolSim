@@ -170,9 +170,7 @@ shootCueBall balls (mx, my) =
     case reverse balls of
         (Ball (Physics.Vector cx cy) _ _ : rest) ->
             let
-                direction = Physics.Vector (cx - mx) (cy - my)
-                speed = min 500 (Physics.magnitude direction * 5)
-                velocity = Physics.scale speed (Physics.normalize direction)
+                velocity = Physics.Vector mx my
                 newCueBall =
                     Ball
                         (Physics.Vector cx cy)
