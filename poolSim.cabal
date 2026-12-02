@@ -86,6 +86,7 @@ executable poolSim
         Training.Adversary,
         Training.Logging,
         Training.Checkpoint,
+        Tests.Evaluation
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
