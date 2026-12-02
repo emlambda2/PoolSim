@@ -19,13 +19,14 @@ targetPerspective assignment state x
 
 -- Reward from online perspective
 rolloutReward ::
+    Float -> -- Penalty coefficient
     PlayerAssignment ->
     GameState ->
     GameState ->
     Float
 
-rolloutReward assignment state nextState =
-    targetPerspective assignment state (getReward state nextState)
+rolloutReward penalty assignment state nextState =
+    targetPerspective assignment state (getReward penalty state nextState)
 
 -- Critic estimate from online player's persepctive
 rolloutValue ::

@@ -25,6 +25,10 @@ data TrainingConfig = TrainingConfig {
     entrpy :: Float,
     -- Advantage Estimator
     advantage_estimator :: AdvantageEstimator,
+    -- Penalty Reduction
+    initial_penalty :: Float,
+    penalty_increment :: Float,
+    penalty_update_interval :: Int,
     -- Experience collection
     rollout_buffer_size :: Int,
     fast_physics_updates :: Int,
@@ -56,6 +60,10 @@ defaultConfig = TrainingConfig {
     entrpy = 0.01,
 
     advantage_estimator = GAE 0.95,
+
+    initial_penalty = 0.1,
+    penalty_increment = 0.1,
+    penalty_update_interval = 50,
 
     rollout_buffer_size = 1000,
     fast_physics_updates = 7000,

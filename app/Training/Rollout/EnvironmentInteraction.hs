@@ -10,6 +10,7 @@ import Training.Events
 import Training.Rollout.Data
 import Training.Rollout.PolicySelection
 import Training.Rollout.PerspectiveValues
+import Physics (Time)
 
 import qualified Environment.Interface as Env
 
@@ -27,6 +28,7 @@ stepEnvironment mode m state action =
 collectTransition ::
     PhysicsMode ->
     Time -> -- Physics timestep
+    Float -> -- Penalty Coefficient
     Actor -> -- Online actor
     Actor -> -- Adversarial actor
     Critic ->
@@ -34,7 +36,7 @@ collectTransition ::
     GameState ->
     IO Transition
 
-collectTransition mode m online adversary critic assignment state = do
+collectTransition mode m penalty online adversary critic assignment state = do
     let 
         source = getPolicySource assignment state
         actor = selectActor online adversary source
@@ -43,7 +45,7 @@ collectTransition mode m online adversary critic assignment state = do
     nextState <- stepEnvironment mode m state (executedAction sampled)
 
     let 
-        r = rolloutReward assignment state nextState
+        r = rolloutReward penalty assignment state nextState
         v = rolloutValue critic assignment state
         v'= rolloutValue critic assignment nextState
         done = Env.isTerminal nextState
@@ -69,6 +71,7 @@ collectTransition mode m online adversary critic assignment state = do
 collectTrajectory ::
     PhysicsMode ->
     Time ->
+    Float -> --Penalty coefficient
     Actor ->
     Actor ->
     Critic ->
@@ -76,7 +79,7 @@ collectTrajectory ::
     RolloutCursor ->
     IO (Trajectory, RolloutCursor)
 
-collectTrajectory mode m online adversary critic maxTransitions cursor =
+collectTrajectory mode m penalty online adversary critic maxTransitions cursor =
     go maxTransitions cursor []
     where
         go ::
@@ -96,6 +99,7 @@ collectTrajectory mode m online adversary critic maxTransitions cursor =
                 tr <- collectTransition
                     mode
                     m
+                    penalty
                     online
                     adversary
                     critic

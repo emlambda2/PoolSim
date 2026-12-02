@@ -10,6 +10,8 @@ import Training.Rollout.Data
 import Training.Rollout.InitializeGame
 import Training.Rollout.EnvironmentInteraction
 import Training.Adversary
+import Physics (Time)
+import Training.Rewards (penaltyCoefficient)
 
 import qualified Environment.Interface as Env
 import Game (PhysicsMode(FastPhysics, PrecisePhysics))
@@ -27,6 +29,7 @@ collectRollout config ppoUpdates online adversaryPool critic cursor =
     go (rollout_buffer_size config) [] cursor []
     where
         (m, physicsMode) = physicsModeForUpdate config ppoUpdates
+        penalty = penaltyCoefficient config ppoUpdates
 
         go ::
             Int ->
@@ -71,6 +74,7 @@ collectRollout config ppoUpdates online adversaryPool critic cursor =
                 (trajectory, nextCursor) <- collectTrajectory
                     physicsMode
                     m
+                    penalty
                     online
                     (opponentActor opponent)
                     critic
