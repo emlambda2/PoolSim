@@ -82,11 +82,15 @@ actorForward (Actor hidden outShoot outPlace) typeAction =
 
 
 decodeDistribution :: Tensor -> GaussianParams
-decodeDistribution t = GaussianParams (mns t) (lgstdevs t)
+decodeDistribution t = GaussianParams mns lgstdevs
     where
-        lastDim = length (shape t) - 1 -- Need to support minibatches
-        mns = sliceDim lastDim 0 2 1 -- Gets first two
-        lgstdevs = sliceDim lastDim 2 4 1 -- Gets last two
+        lastDim = length (shape t) - 1
+
+        mns = sliceDim lastDim 0 2 1 t
+
+        lgstdevs =
+            Torch.clamp (-5.0) 0.0 $
+                sliceDim lastDim 2 4 1 t
 
 predictDistribution :: Actor -> GameState -> GaussianParams
 predictDistribution actor state =
