@@ -25,7 +25,7 @@ actorSamples = filter ((== Online) . policy_source . transition)
 ppoUpdate :: TrainingConfig -> Actor -> Critic -> Optim.Adam -> Optim.Adam -> StdGen -> RolloutBuffer -> IO (Actor, Critic, Optim.Adam, Optim.Adam, StdGen)
 ppoUpdate config actor critic actorOpt criticOpt rng buffer = do
     let samples = calculateTrainingSamples config buffer
-        policyData = actorSamples samples
+        policyData = normalizeAdvantages (actorSamples samples)
         valueData = samples
 
     (a, c, ao, co, rng') <- foldM (updateEpoch policyData valueData) (actor, critic, actorOpt, criticOpt, rng) [1 .. ppo_epochs config]
@@ -103,3 +103,18 @@ chunksOf n xs
     | otherwise =
         let (batch, rest) = splitAt n xs
         in batch : chunksOf n rest
+
+normalizeAdvantages :: [TrainingSample] -> [TrainingSample]
+normalizeAdvantages [] = []
+normalizeAdvantages [s] = [s]
+normalizeAdvantages samples =
+    let
+        advantages = map advantage samples
+        n = fromIntegral (length advantages)
+        mean = sum advantages / n
+        variance =
+            sum (map (\a -> (a - mean) * (a - mean)) advantages) / n
+        stdDev = sqrt variance
+        normalize a = (a - mean) / (stdDev + 1e-8)
+    in
+        map (\s -> s {advantage = normalize (advantage s)}) samples
