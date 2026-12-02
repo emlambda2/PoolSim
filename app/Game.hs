@@ -28,7 +28,8 @@ data GameState = GameState
     playerGroups :: Maybe [BallGroup],
     scores :: [Int],
     gameOver :: Bool,
-    winner :: Maybe Int
+    winner :: Maybe Int,
+    turnCount :: Int
     }
     deriving Show
 
@@ -77,7 +78,8 @@ initialState = GameState
     playerGroups = Nothing,
     scores = [0,0],
     gameOver = False,
-    winner = Nothing
+    winner = Nothing,
+    turnCount = 0
     }
 
 legalPlace :: Balls -> (Float, Float) -> (Float, Float)
@@ -132,6 +134,7 @@ takeTurnWith mode m state (Shoot velocity)
             finalBalls = simulateUntilStopped mode m shotBalls
             wasScratch = scratch finalBalls
             ballsDown = pocketed (balls state) finalBalls 0
+            turnCnt = turnCount state + 1
             playGroups = case playerGroups state of
                 Nothing ->
                     if length ballsDown >= 1
@@ -161,7 +164,8 @@ takeTurnWith mode m state (Shoot velocity)
                 ballInHand = wasScratch,
                 playerGroups = playGroups,
                 scores = updateScore (scores state) (currentPlayer state) score,
-                currentPlayer = currentPlay
+                currentPlayer = currentPlay,
+                turnCount = turnCnt
                 }
         in gameDone newState
 
@@ -216,6 +220,16 @@ simulateUntilStopped mode m = go 0
 
 gameDone :: GameState -> GameState
 gameDone state
+    | turnCount state >= 100 =
+            let
+                [s0, s1] = scores state
+            in
+                state {
+                    gameOver = True,
+                    winner = if s0 > s1 then Just 0
+                            else if s1 > s0 then Just 1
+                            else Nothing
+                }
     | not (eightBallPocketed (balls state)) = state
     | playerCleared = state
             {gameOver = True,
