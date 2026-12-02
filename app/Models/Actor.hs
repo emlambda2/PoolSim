@@ -104,15 +104,18 @@ sampleGaussian (GaussianParams mu logStd) = do
 toEnvironmentAction :: GameState -> Tensor -> Action
 toEnvironmentAction state action = 
     let [x,y] = asValue action :: [Float]
-        scaledX = Prelude.tanh x * (Env.tableWidth - Env.ballRadius)
-        scaledY = Prelude.tanh y * (Env.tableHeight - Env.ballRadius)
-        magnitude = Prelude.sqrt (x*x + y*y)
+        maxVal = (maximum [Env.tableWidth,Env.tableHeight,Env.maxBallVel])
+        clippedX = Prelude.min x maxVal
+        clippedY = Prelude.min y maxVal
+        scaledX = Prelude.tanh clippedX * (Env.tableWidth - Env.ballRadius)
+        scaledY = Prelude.tanh clippedY * (Env.tableHeight - Env.ballRadius)
+        magnitude = Prelude.sqrt (clippedX*clippedX + clippedX*clippedY)
         shootScale
             | magnitude == 0 = 0
             | otherwise = 
                 Env.maxBallVel * Prelude.tanh magnitude / magnitude
-        shootX = shootScale * x
-        shootY = shootScale * y
+        shootX = shootScale * clippedX
+        shootY = shootScale * clippedY
     in if ballInHand state
         then PlaceCueBall (scaledX, scaledY) 
         else Shoot (shootX, shootY)
