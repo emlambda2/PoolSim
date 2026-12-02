@@ -105,11 +105,11 @@ toEnvironmentAction :: GameState -> Tensor -> Action
 toEnvironmentAction state action = 
     let [x,y] = asValue action :: [Float]
         maxVal = (maximum [Env.tableWidth,Env.tableHeight,Env.maxBallVel])
-        clippedX = Prelude.min x maxVal
-        clippedY = Prelude.min y maxVal
+        clippedX = Prelude.max (-maxVal) (Prelude.min x maxVal)
+        clippedY = Prelude.max (-maxVal) (Prelude.min y maxVal)
         scaledX = Prelude.tanh clippedX * (Env.tableWidth - Env.ballRadius)
         scaledY = Prelude.tanh clippedY * (Env.tableHeight - Env.ballRadius)
-        magnitude = Prelude.sqrt (clippedX*clippedX + clippedX*clippedY)
+        magnitude = Prelude.sqrt (clippedX*clippedX + clippedY*clippedY)
         shootScale
             | magnitude == 0 = 0
             | otherwise = 
