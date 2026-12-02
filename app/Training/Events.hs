@@ -40,7 +40,7 @@ gameResult state player
     | not (gameOver state) = ongoing
     | Just w <- winner state =
         if w == player then win else loss
-    | otherwise = error "Terminal game has no winner"
+    | otherwise = draw
 
 
 --- values ---
@@ -48,6 +48,8 @@ win :: Result
 win = 1
 ongoing :: Result
 ongoing = 0
+draw :: Result
+draw = 0
 loss :: Result
 loss = -1
 

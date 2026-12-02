@@ -16,10 +16,6 @@ import Physics
 import System.Random (mkStdGen, randomR, StdGen)
 
 
-physicsTimeStep :: Float
-physicsTimeStep = 0.05
-minTimeStep = 0.00005
-
 data PhysicsMode =
       FastPhysics
     | PrecisePhysics
@@ -32,7 +28,8 @@ data GameState = GameState
     playerGroups :: Maybe [BallGroup],
     scores :: [Int],
     gameOver :: Bool,
-    winner :: Maybe Int
+    winner :: Maybe Int,
+    turnCount :: Int
     }
     deriving Show
 
@@ -81,7 +78,8 @@ initialState = GameState
     playerGroups = Nothing,
     scores = [0,0],
     gameOver = False,
-    winner = Nothing
+    winner = Nothing,
+    turnCount = 0
     }
 
 legalPlace :: Balls -> (Float, Float) -> (Float, Float)
@@ -123,19 +121,20 @@ updateScore scores player amount =
 takeTurn :: GameState -> Action -> GameState
 takeTurn = takeTurnWith FastPhysics
 
-takeTurnWith :: PhysicsMode -> GameState -> Action -> GameState
-takeTurnWith _ state (PlaceCueBall pos)
+takeTurnWith :: PhysicsMode -> Time -> GameState -> Action -> GameState
+takeTurnWith _ _ state (PlaceCueBall pos)
     | ballInHand state = state {balls = placeCueBall (balls state) (balls state) pos, ballInHand = False}
     | otherwise = state
-takeTurnWith mode state (Shoot velocity)
+takeTurnWith mode m state (Shoot velocity)
     | ballInHand state = state
     | gameOver state = state
     | otherwise =
         let
             shotBalls = shootCueBall (balls state) velocity
-            finalBalls = simulateUntilStopped mode shotBalls
+            finalBalls = simulateUntilStopped mode m shotBalls
             wasScratch = scratch finalBalls
             ballsDown = pocketed (balls state) finalBalls 0
+            turnCnt = turnCount state + 1
             playGroups = case playerGroups state of
                 Nothing ->
                     if length ballsDown >= 1
@@ -165,7 +164,8 @@ takeTurnWith mode state (Shoot velocity)
                 ballInHand = wasScratch,
                 playerGroups = playGroups,
                 scores = updateScore (scores state) (currentPlayer state) score,
-                currentPlayer = currentPlay
+                currentPlayer = currentPlay,
+                turnCount = turnCnt
                 }
         in gameDone newState
 
@@ -174,9 +174,7 @@ shootCueBall balls (mx, my) =
     case reverse balls of
         (Ball (Physics.Vector cx cy) _ _ : rest) ->
             let
-                direction = Physics.Vector (cx - mx) (cy - my)
-                speed = min 500 (Physics.magnitude direction * 5)
-                velocity = Physics.scale speed (Physics.normalize direction)
+                velocity = Physics.Vector mx my
                 newCueBall =
                     Ball
                         (Physics.Vector cx cy)
@@ -199,29 +197,39 @@ tableStable balls =
             | x <= -5000 && y <= -5000 = True
             | otherwise = Physics.magnitude v < 0.0001
 
-chooseTimeStep :: PhysicsMode -> Balls -> Time
-chooseTimeStep PrecisePhysics _ = minTimeStep
-chooseTimeStep FastPhysics balls =
+chooseTimeStep :: PhysicsMode -> Time -> Balls -> Time
+chooseTimeStep PrecisePhysics _ _ = 0.00005
+chooseTimeStep FastPhysics m balls =
     let maxSpeed = maximum (0 : [magnitude v | Ball _ v _ <- balls])
-        maxDistance = radius * 0.1
-    in if maxSpeed < 0.0001
-       then physicsTimeStep
-       else max minTimeStep
-            (min physicsTimeStep (maxDistance / maxSpeed))
+        maxDistance = radius * 0.3
+    in if maxSpeed < 0.001
+       then m
+       else max 0.00005
+            (min m (maxDistance / maxSpeed))
 
-simulateUntilStopped :: PhysicsMode -> Balls -> Balls
-simulateUntilStopped mode = go 0
+simulateUntilStopped :: PhysicsMode -> Time -> Balls -> Balls
+simulateUntilStopped mode m = go 0
     where
         maxSteps = 500000
         go n balls
             | tableStable balls = balls
             | n >= maxSteps = balls
             | otherwise =
-                let dt = chooseTimeStep mode balls
+                let dt = chooseTimeStep mode m balls
                 in go (n + 1) (Physics.stepBalls balls dt)
 
 gameDone :: GameState -> GameState
 gameDone state
+    | turnCount state >= 100 =
+            let
+                [s0, s1] = scores state
+            in
+                state {
+                    gameOver = True,
+                    winner = if s0 > s1 then Just 0
+                            else if s1 > s0 then Just 1
+                            else Nothing
+                }
     | not (eightBallPocketed (balls state)) = state
     | playerCleared = state
             {gameOver = True,

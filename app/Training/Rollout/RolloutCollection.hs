@@ -26,7 +26,7 @@ collectRollout ::
 collectRollout config ppoUpdates online adversaryPool critic cursor =
     go (rollout_buffer_size config) [] cursor []
     where
-        physicsMode = physicsModeForUpdate config ppoUpdates
+        (m, physicsMode) = physicsModeForUpdate config ppoUpdates
 
         go ::
             Int ->
@@ -70,6 +70,7 @@ collectRollout config ppoUpdates online adversaryPool critic cursor =
                 -- collect experiences from the active game
                 (trajectory, nextCursor) <- collectTrajectory
                     physicsMode
+                    m
                     online
                     (opponentActor opponent)
                     critic
@@ -91,10 +92,13 @@ collectRollout config ppoUpdates online adversaryPool critic cursor =
                     nextCursor
                     newResults
 
--- helper to determine correct physics --
-physicsModeForUpdate :: TrainingConfig -> Int -> PhysicsMode
+physicsModeForUpdate :: TrainingConfig -> Int -> (Time, PhysicsMode)
 physicsModeForUpdate config ppoUpdates
     | ppoUpdates < fast_physics_updates config =
-        FastPhysics
+        (0.05, FastPhysics)
+    | fast_physics_updates config > 0 =
+        (max 0.00005
+            (0.05 * (0.999 ^ (ppoUpdates - fast_physics_updates config))),
+         FastPhysics)
     | otherwise =
-        PrecisePhysics
+        (0.00005, PrecisePhysics)
