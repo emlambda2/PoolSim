@@ -63,7 +63,7 @@ defaultConfig = TrainingConfig {
 
     initial_penalty = 0.1,
     penalty_increment = 0.1,
-    penalty_update_interval = 50,
+    penalty_update_interval = 100,
 
     rollout_buffer_size = 1000,
     fast_physics_updates = 7000,
