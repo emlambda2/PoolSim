@@ -1,111 +1,61 @@
 module Main where
 
-import Graphics.Gloss
-import Graphics.Gloss.Interface.Pure.Game
-import qualified Game
-import Physics
+import Training.Config
+import Training.Training
+
+import System.Environment (getArgs, lookupEnv)
+import Text.Read (readMaybe)
 
 main :: IO ()
-main =
-    play
-        (InWindow "Pool Simulator" (1200, 600) (100, 100))
-        green
-        60
-        Game.initialState
-        draw
-        handleInput
-        update
+main = do
+    args <- getArgs
 
-drawScore :: Game.GameState -> Picture
-drawScore state =
-    pictures [drawPlayer 0, drawPlayer 1]
-    where
-        drawPlayer player =
-            let
-                x = -570
-                y = 250 - fromIntegral player * 70
-                score = Game.scores state !! player
-                c = if Game.currentPlayer state == player
-                    then red
-                    else white
-            in
-                pictures
-                    [translate x y $
-                        Graphics.Gloss.Interface.Pure.Game.scale 0.2 0.2 $
-                            color c $
-                                text ("Player " ++ show (player + 1)),
-                        translate x (y - 25) $
-                        Graphics.Gloss.Interface.Pure.Game.scale 0.15 0.15 $
-                            color c $
-                                text ("Score: " ++ show score)]
+    case args of
+        [seedString] ->
+            case readMaybe seedString of
+                Just experimentSeed -> runExperiment experimentSeed
+                Nothing -> putStrLn "Invalid seed. Expected an integer."
 
-drawWinner :: Game.GameState -> Picture
-drawWinner state =
-    case Game.winner state of
-        Just player ->
-            translate (-150) 0 $
-                Graphics.Gloss.Interface.Pure.Game.scale 0.3 0.3 $
-                    color red $
-                        text ("Player " ++ show (player + 1) ++ " wins!")
-        Nothing -> Blank
-
-draw :: Game.GameState -> Picture
-draw state =
-    pictures
-        [translate 0 (-300) pocket,
-        translate 0 300 pocket,
-        translate (-590) (-290) pocket,
-        translate 590 (-290) pocket,
-        translate 590 290 pocket,
-        translate (-590) 290 pocket,
-        pictures (zipWith drawBall [0..] (Game.balls state)),
-        drawScore state,
-        drawWinner state]
+        _ -> putStrLn "Usage: poolSim <seed>"
 
 
-pocket :: Picture
-pocket = color (withAlpha 0.65 (dark black)) (circleSolid 30)
+runExperiment :: Int -> IO ()
+runExperiment experimentSeed = do
+    runId <- lookupEnv "POOLSIM_RUN_ID"
+    let runSuffix = maybe "run" id runId
+    let config = defaultConfig {
+        rollout_buffer_size = 1000,
+        minibatch_size = 100,
+        ppo_epochs = 4,
 
+        actor_lr = 0.0003,
+        critic_lr = 0.001,
 
-drawBall :: Int -> Ball -> Picture
-drawBall i (Ball (Physics.Vector x y) _ _) =
-    translate x y $
-        if i >= 8 && i <= 14
-        then stripedBall (ballColor i)
-        else solidBall (ballColor i)
+        gamma = 1.0,
+        lambda = 0.95,
+        epsilon = 0.2,
+        entrpy = 0.01,
+        advantage_estimator = GAE 0.95,
 
+        initial_penalty = 0.1,
+        penalty_increment = 0.1,
+        penalty_update_interval = 100,
 
-solidBall :: Color -> Picture
-solidBall c = pictures [color c (circleSolid 17.76), color black (circle 17.76)]
+        total_ppo_updates = 1200,
 
+        fast_physics_updates = 0,
 
-stripedBall :: Color -> Picture
-stripedBall c = pictures [color white (circleSolid 17.76), color c (rectangleSolid 35.52 10), color black (circle 17.76)]
+        opponent_min_ppo_updates = 10,
+        opponent_max_ppo_updates = 200,
+        opponent_winrate_threshold = 0.75,
+        winrate_window = 100,
 
-ballColor :: Int -> Color
-ballColor 0  = makeColorI 255 255 0 255
-ballColor 1  = makeColorI 0 0 255 255
-ballColor 2  = makeColorI 255 0 0 255
-ballColor 3  = makeColorI 128 0 128 255
-ballColor 4  = makeColorI 255 165 0 255
-ballColor 5  = makeColorI 0 128 0 255
-ballColor 6  = makeColorI 128 0 0 255
-ballColor 7  = black
-ballColor 8  = makeColorI 255 255 0 255
-ballColor 9  = makeColorI 0 0 255 255
-ballColor 10 = makeColorI 255 0 0 255
-ballColor 11 = makeColorI 128 0 128 255
-ballColor 12 = makeColorI 255 165 0 255
-ballColor 13 = makeColorI 0 128 0 255
-ballColor 14 = makeColorI 128 0 0 255
-ballColor 15 = white
-ballColor _  = white
+        seed = experimentSeed,
+        checkpoint_directory = "outputs/seed-" ++ show experimentSeed ++ "-" ++ runSuffix
+    }
 
-handleInput :: Event -> Game.GameState -> Game.GameState
-handleInput event state =
-    case event of
-        EventKey (SpecialKey KeySpace) Down _ _ -> Game.runSim state
-        _ -> state
+    finalState <- train config
 
-update :: Float -> Game.GameState -> Game.GameState
-update _ state = state
+    putStrLn "Training completed."
+    putStrLn ("Seed: " ++ show experimentSeed)
+    putStrLn ("Completed updates: " ++ show (completedUpdates finalState))
