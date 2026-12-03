@@ -54,15 +54,10 @@ extra-doc-files:    CHANGELOG.md
 common warnings
     ghc-options: -Wall
 
-executable poolSim
-    -- Import common warning flags.
-    import:           warnings
+library
+    import: warnings
 
-    -- .hs or .lhs file containing the Main module.
-    main-is:          Main.hs
-
-    -- Modules included in this executable, other than Main.
-    other-modules:
+    exposed-modules:
         Game,
         Physics,
         Environment.Interface,
@@ -75,7 +70,6 @@ executable poolSim
         Training.PPO,
         Training.Rewards,
         Training.Rollout,
-        Training.Training,
         Training.Advantage,
         Training.Rollout.Data,
         Training.Rollout.EnvironmentInteraction,
@@ -85,14 +79,11 @@ executable poolSim
         Training.Rollout.RolloutCollection,
         Training.Adversary,
         Training.Logging,
-        Training.Checkpoint,
-        Tests.Evaluation
+        Training.Checkpoint
 
-    -- LANGUAGE extensions used by modules in this package.
-    -- other-extensions:
+    hs-source-dirs: app
 
-    -- Other library packages from which modules are imported.
-    build-depends:    
+    build-depends:
         base ^>=4.19 && <4.21,
         gloss == 1.13.*,
         random == 1.3.*,
@@ -103,8 +94,36 @@ executable poolSim
         filepath,
         directory
 
-    -- Directories containing source files.
-    hs-source-dirs:   app
+    default-language: Haskell2010
 
-    -- Base language which the package is written in.
+executable poolSim
+    import: warnings
+    main-is: Main.hs
+    hs-source-dirs: app
+
+    build-depends:
+        base ^>=4.19 && <4.21,
+        gloss == 1.13.*,
+        random == 1.3.*,
+        hasktorch,
+        filepath,
+        directory,
+        poolSim
+
+    default-language: Haskell2010
+
+executable poolSim-gui
+    import: warnings
+    main-is: Gui.hs
+    hs-source-dirs: app
+
+    build-depends:
+        base ^>=4.19 && <4.21,
+        gloss == 1.13.*,
+        random == 1.3.*,
+        hasktorch,
+        filepath,
+        directory,
+        poolSim
+
     default-language: Haskell2010
