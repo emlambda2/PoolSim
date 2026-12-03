@@ -2,9 +2,6 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-PROJECT="$HOME/deep_rl/final_project/poolSim"
-HASKELL_ROOT="$HOME/tmp/eviani-haskell"
-
 RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
 
 LOG_DIR="$PROJECT/logs/$RUN_ID"
@@ -23,26 +20,6 @@ SEEDS=(1 2 3 4)
 run_training() {
     local seed="$1"
 
-    export HASKELL_ROOT
-    export PATH="$HASKELL_ROOT/bin:$HASKELL_ROOT/ghc/9.8.4/bin:$PATH"
-
-    # Keep Cabal configuration, package store, and build files
-    # local to this machine.
-    local LOCAL_ROOT="/tmp/$USER-haskell"
-    mkdir -p "$LOCAL_ROOT/cabal-home"
-    mkdir -p "$LOCAL_ROOT/cabal-store"
-    mkdir -p "$LOCAL_ROOT/build/poolSim"
-
-    # Copy the shared Cabal configuration/index locally if needed.
-    if [[ -d "$HASKELL_ROOT/cabal-home" ]]; then
-        cp -an "$HASKELL_ROOT/cabal-home/." "$LOCAL_ROOT/cabal-home/" 2>/dev/null || true
-    fi
-
-    export CABAL_DIR="$LOCAL_ROOT/cabal-home"
-    export LIBTORCH_HOME="$HASKELL_ROOT/libtorch-cache"
-    unset LIBTORCH
-    export LD_LIBRARY_PATH="$LIBTORCH_HOME/2.9.1/linux-x86_64/cpu/lib"
-
     export POOLSIM_RUN_ID
 
     cd "$PROJECT"
@@ -59,8 +36,6 @@ run_training() {
 export -f run_training
 
 PIDS=()
-
-# Start seed 1 locally on brown.
 (
     export POOLSIM_RUN_ID="$RUN_ID"
     run_training 1
@@ -80,24 +55,6 @@ for i in 1 2 3 4; do
 set -Eeuo pipefail
 
 PROJECT="$HOME/deep_rl/final_project/poolSim"
-HASKELL_ROOT="$HOME/tmp/eviani-haskell"
-
-export HASKELL_ROOT
-export PATH="$HASKELL_ROOT/bin:$HASKELL_ROOT/ghc/9.8.4/bin:$PATH"
-
-LOCAL_ROOT="/tmp/$USER-haskell"
-mkdir -p "$LOCAL_ROOT/cabal-home"
-mkdir -p "$LOCAL_ROOT/cabal-store"
-mkdir -p "$LOCAL_ROOT/build/poolSim"
-
-if [[ -d "$HASKELL_ROOT/cabal-home" ]]; then
-    cp -an "$HASKELL_ROOT/cabal-home/." "$LOCAL_ROOT/cabal-home/" 2>/dev/null || true
-fi
-
-export CABAL_DIR="$LOCAL_ROOT/cabal-home"
-export LIBTORCH_HOME="$HASKELL_ROOT/libtorch-cache"
-unset LIBTORCH
-export LD_LIBRARY_PATH="$LIBTORCH_HOME/2.9.1/linux-x86_64/cpu/lib"
 
 cd "$PROJECT"
 
